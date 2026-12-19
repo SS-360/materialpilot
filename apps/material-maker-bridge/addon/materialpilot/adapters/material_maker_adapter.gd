@@ -848,6 +848,140 @@ func export_blender(params: Dictionary):
 	_idempotency[scoped_key] = {"hash": request_hash, "result": artifacts}
 	return artifacts
 
+# Renders Material node outputs and packs arbitrary channels into new textures (ORM, mask maps,
+# DirectX normals, ...). Each texture is written to a temporary file, then published atomically.
+func export_pack(params: Dictionary):
+	var graph = _current_graph()
+	if graph == null or params.get("projectId") != _active_project_id():
+		return _error(-32004, "PROJECT_NOT_FOUND")
+	if !_has_rendering_device():
+		return _error(-32030, "CAPABILITY_NOT_AVAILABLE", {"reason": "Godot has no rendering device."})
+	if params.get("expectedRevision", -1) != _revision(graph):
+		return _error(-32010, "REVISION_CONFLICT", {"actualRevision": _revision(graph)})
+	var prefix := str(params.get("prefix", "")).simplify_path()
+	if !prefix.is_absolute_path() or !DirAccess.dir_exists_absolute(prefix.get_base_dir()):
+		return _error(-32602, "A canonical absolute export prefix in an existing directory is required")
+	var textures: Array = params.get("textures", [])
+	if textures.is_empty() or textures.size() > 16:
+		return _error(-32602, "Between 1 and 16 packed textures are required")
+	var overwrite: bool = params.get("overwrite", false)
+	for texture in textures:
+		var suffix := str(texture.get("suffix", ""))
+		if suffix.is_empty() or suffix.contains("/") or suffix.contains("\\") or suffix.contains(".."):
+			return _error(-32602, "Invalid texture suffix", {"suffix": suffix})
+		if !overwrite and FileAccess.file_exists(prefix + suffix):
+			return _error(-32022, "OVERWRITE_NOT_ALLOWED", {"path": prefix + suffix})
+	var key := str(params.get("idempotencyKey", ""))
+	if key.length() < 8:
+		return _error(-32602, "An idempotency key is required")
+	var scoped_key := _active_project_id() + ":pack-export:" + key
+	var request_hash := _hash_value(params)
+	if _idempotency.has(scoped_key):
+		if _idempotency[scoped_key].hash != request_hash:
+			return _error(-32602, "Idempotency key reused with different arguments")
+		return _idempotency[scoped_key].result
+	var material_node = graph.get_material_node() if graph.has_method("get_material_node") else null
+	if material_node == null or !material_node.has_method("render_output"):
+		return _error(-32020, "The active graph has no exportable Material node")
+	var graph_before := _serialize_graph(graph.top_generator)
+	var normalized_graph := _normalize_serialized_graph(graph_before)
+	var connected_inputs := {}
+	for connection in normalized_graph.get("connections", []):
+		if str(connection.get("to", "")) == str(material_node.name):
+			connected_inputs[int(connection.get("to_port", -1))] = true
+	var export_size := int(params.get("size", 0))
+	if export_size == 0:
+		export_size = int(material_node.get_image_size()) if material_node.has_method("get_image_size") else 0
+	if export_size < 16 or export_size > 4096 or (export_size & (export_size - 1)) != 0:
+		return _error(-32020, "Export size must be a power of two between 16 and 4096", {"size": export_size})
+	var rendered := {}
+	var temporary_prefix := prefix + ".materialpilot-" + key.sha256_text().left(12)
+	var temporary_paths: Array = []
+	var pending_artifacts: Array = []
+	var pixel_count := export_size * export_size
+	for texture in textures:
+		var channels: Array = texture.get("channels", [])
+		if channels.is_empty() or channels.size() > 4:
+			_cleanup_files(temporary_paths)
+			return _error(-32602, "Each texture needs 1 to 4 channels")
+		var sources: Array = []
+		for spec in channels:
+			if spec.has("constant"):
+				sources.append({"constant": clampi(int(round(float(spec.constant) * 255.0)), 0, 255)})
+				continue
+			var input_index := int(spec.get("input", -1))
+			if !connected_inputs.has(input_index):
+				sources.append({"constant": clampi(int(round(float(spec.get("fallback", 0.0)) * 255.0)), 0, 255), "invert": spec.get("invert", false)})
+				continue
+			var output_index := int(spec.get("output", -1))
+			if !rendered.has(output_index):
+				var image: Image = await material_node.render_output(output_index, Vector2i(export_size, export_size))
+				if image == null or image.is_empty():
+					_cleanup_files(temporary_paths)
+					return _error(-32020, "Channel render failed", {"output": output_index})
+				image.convert(Image.FORMAT_RGBA8)
+				rendered[output_index] = image.get_data()
+			sources.append({"data": rendered[output_index], "offset": clampi(int(spec.get("channel", 0)), 0, 3), "invert": spec.get("invert", false)})
+		var stride := channels.size() if channels.size() != 2 else 4
+		var format := Image.FORMAT_L8 if stride == 1 else (Image.FORMAT_RGB8 if stride == 3 else Image.FORMAT_RGBA8)
+		var packed := PackedByteArray()
+		packed.resize(pixel_count * stride)
+		if stride == 4 and channels.size() == 2:
+			sources.append({"constant": 0})
+			sources.append({"constant": 255})
+		for c in range(stride):
+			var source: Dictionary = sources[c]
+			var invert: bool = source.get("invert", false)
+			if source.has("constant"):
+				var value: int = 255 - source.constant if invert else source.constant
+				for i in range(pixel_count):
+					packed[i * stride + c] = value
+			else:
+				var data: PackedByteArray = source.data
+				var offset: int = source.offset
+				if invert:
+					for i in range(pixel_count):
+						packed[i * stride + c] = 255 - data[i * 4 + offset]
+				else:
+					for i in range(pixel_count):
+						packed[i * stride + c] = data[i * 4 + offset]
+		var out_image := Image.create_from_data(export_size, export_size, false, format, packed)
+		var suffix := str(texture.get("suffix", ""))
+		var temporary_path: String = temporary_prefix + suffix
+		var save_error: Error = out_image.save_exr(temporary_path) if str(texture.get("format", "png")) == "exr" else out_image.save_png(temporary_path)
+		if save_error != OK:
+			_cleanup_files(temporary_paths)
+			return _error(-32020, "Could not write packed texture", {"path": temporary_path, "error": save_error})
+		temporary_paths.append(temporary_path)
+		var mime := "image/x-exr" if str(texture.get("format", "png")) == "exr" else "image/png"
+		pending_artifacts.append({"temporary": temporary_path, "final": prefix + suffix, "mimeType": mime})
+	for pending in pending_artifacts:
+		if FileAccess.file_exists(pending.final):
+			var remove_error := DirAccess.remove_absolute(pending.final)
+			if remove_error != OK:
+				_cleanup_files(temporary_paths)
+				return _error(-32020, "Could not replace export artifact", {"path": pending.final, "error": remove_error})
+		var rename_error := DirAccess.rename_absolute(pending.temporary, pending.final)
+		if rename_error != OK:
+			_cleanup_files(temporary_paths)
+			return _error(-32020, "Could not publish export artifact", {"path": pending.final, "error": rename_error})
+	var artifacts: Array = []
+	for pending in pending_artifacts:
+		var file := FileAccess.open(pending.final, FileAccess.READ)
+		if file == null or file.get_length() <= 0:
+			return _error(-32020, "Could not verify exported artifact", {"path": pending.final})
+		artifacts.append({
+			"path": pending.final,
+			"mimeType": pending.mimeType,
+			"sizeBytes": file.get_length(),
+			"sha256": FileAccess.get_sha256(pending.final)
+		})
+		file.close()
+	if _graph_hash(_serialize_graph(graph.top_generator)) != _graph_hash(graph_before):
+		return _error(-32020, "Packed export changed the material graph")
+	_idempotency[scoped_key] = {"hash": request_hash, "result": artifacts}
+	return artifacts
+
 func _cleanup_files(paths: Array) -> void:
 	for path in paths:
 		if FileAccess.file_exists(path):

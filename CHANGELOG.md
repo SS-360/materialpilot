@@ -16,6 +16,14 @@ All notable changes use Keep a Changelog conventions.
 - `catalog_search_nodes` filters to the connected release by default and accepts
   `materialMakerVersion`. Creating a node the runtime lacks fails with `NODE_TYPE_UNAVAILABLE`.
 
+- Engine export profiles via `material_export_profile`: Godot (ORM + `ORMMaterial3D` `.tres` with
+  `res://` paths), Unreal (ORM, DirectX normal), Unity HDRP (mask map), Unity URP
+  (metallic-smoothness), and Blender (returns a Principled BSDF build script).
+- `material_pack_channels` for arbitrary channel packing with inversion and constants, backed by
+  a new atomic, idempotent `export.pack` bridge method (up to 4096 px).
+- `material_list_export_profiles`.
+- `MATERIALPILOT_WORKSPACE_ROOTS` adds save and export roots beyond the working directory.
+
 ### Fixed
 
 - The bridge now reports the real Material Maker release from `application/config/actual_release`

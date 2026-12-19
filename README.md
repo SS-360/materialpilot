@@ -12,7 +12,7 @@ MaterialPilot lets MCP-compatible AI agents inspect, create, organize, validate,
 export real Material Maker projects. It works through Material Maker's native graph and undo APIs,
 not UI coordinates, and keeps the procedural graph editable for artists.
 
-The current `0.1.0` implementation preview exposes **143 typed MCP tools**, a generated catalog of
+The current `0.1.0` implementation preview exposes **146 typed MCP tools**, a generated catalog of
 **399 Material Maker 1.8 node definitions** (each tagged with the release that introduced it), revision-safe graph transactions, deterministic
 validation, bounded rendering, named recovery snapshots, native undo/redo, and verified
 Blender-profile PBR export.
@@ -89,7 +89,7 @@ For the design rationale, see the [architecture overview](docs/architecture/over
 | Layout      | Semantic stages, comments, positions, selection, graph organization, and output-preserving repair workflows                                             |
 | PBR         | Albedo, roughness, metallic, normal, height/depth, ambient occlusion, emission, and related output inspection                                           |
 | Preview     | Bounded node-output PNGs and renderer-backed sphere/plane material previews                                                                             |
-| Export      | Policy-constrained Blender-profile PNG/EXR maps with temporary publication and hash verification                                                        |
+| Export      | Engine profiles (Godot ORM + `.tres`, Unreal, Unity HDRP/URP, Blender + Principled BSDF script), custom channel packing, hash-verified PNG/EXR maps     |
 | Diagnostics | Deterministic validation, transaction history, performance inspection, structured errors, and correlation evidence                                      |
 | Workflows   | Cracked stone, basalt, sandstone, lava, oxidized metal, and a complete abandoned-industrial-floor workflow                                              |
 
@@ -209,6 +209,10 @@ node packages/cli/dist/main.js bridge status
 ```
 
 ### 3. Connect an MCP client
+
+Set `MATERIALPILOT_WORKSPACE_ROOTS` to the folders MaterialPilot may save and export into
+(separated by `;` on Windows and `:` elsewhere), such as your texture library and Godot projects.
+The server's working directory is always allowed.
 
 STDIO is the recommended transport for one local client. Configure the client to launch Node with
 the absolute MCP server path:

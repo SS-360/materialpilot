@@ -83,6 +83,17 @@ batch, PBR, and workflow tools all compile down to the same graph-patch transact
   `material_set_resolution`, `material_set_transparency`, `material_set_depth_scale`,
   `material_export_blender`
 
+## Engine export and channel packing
+
+- `material_list_export_profiles` (A0): profile layouts and normal conventions.
+- `material_export_profile` (A3, writes textures and an optional `.tres`): `godot`, `unreal`,
+  `unity_hdrp`, `unity_urp`, `blender`. Every target path passes workspace export policy before
+  the bridge renders. `godotProjectRoot` must be a readable root and contain the export folder.
+- `material_pack_channels` (A3, writes textures): up to 16 textures, each 1 to 4 channels taken
+  from a Material source component (optionally inverted) or a constant. Unconnected sources use
+  PBR defaults (AO 1, roughness 1, metallic 0, flat normal). Output is 8-bit PNG unless the suffix
+  ends in `.exr`.
+
 ## Preview, diagnostics, and performance
 
 - `preview_render_node_output`, `preview_get_configuration`, `preview_can_render_node`,

@@ -138,6 +138,8 @@ func _dispatch(method: String, params: Dictionary):
 			return await _adapter.render_material_3d(params)
 		"export.blender":
 			return await _adapter.export_blender(params)
+		"export.pack":
+			return await _adapter.export_pack(params)
 		_:
 			return MaterialPilotBridgeError.new(-32601, "Unknown bridge method: " + method)
 

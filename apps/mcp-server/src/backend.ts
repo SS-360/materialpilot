@@ -71,6 +71,20 @@ export type ExportArtifact = {
   sha256: string;
 };
 
+/** A packed texture with sources resolved to Material node indexes, as sent to the bridge. */
+export type NativePackRequest = {
+  prefix: string;
+  size?: number;
+  textures: Array<{
+    suffix: string;
+    format: "png" | "exr";
+    channels: Array<
+      | { output: number; input: number; channel: number; invert: boolean; fallback: number }
+      | { constant: number }
+    >;
+  }>;
+};
+
 export type MaterialBackend = {
   readonly catalog: NodeCatalog;
   readonly permissionMode: PermissionMode;
@@ -118,6 +132,13 @@ export type MaterialBackend = {
   ): Awaitable<ExportArtifact[]>;
   listTransactions(projectId: string): Awaitable<Transaction[]>;
   searchCatalog(filter: CatalogSearch): NodeTypeDescriptor[];
+  exportPacked(
+    projectId: string,
+    request: NativePackRequest,
+    expectedRevision: number,
+    idempotencyKey: string,
+    overwrite: boolean
+  ): Awaitable<ExportArtifact[]>;
 };
 
 type NativeGraphResponse = {
@@ -373,6 +394,20 @@ export class NativeBackend implements MaterialBackend {
     return (await this.#client.request(
       "export.blender",
       { projectId, prefix, expectedRevision, idempotencyKey, overwrite },
+      configuredTimeout("MATERIALPILOT_EXPORT_TIMEOUT_MS", 900_000)
+    )) as ExportArtifact[];
+  }
+
+  async exportPacked(
+    projectId: string,
+    request: NativePackRequest,
+    expectedRevision: number,
+    idempotencyKey: string,
+    overwrite: boolean
+  ): Promise<ExportArtifact[]> {
+    return (await this.#client.request(
+      "export.pack",
+      { projectId, expectedRevision, idempotencyKey, overwrite, ...request },
       configuredTimeout("MATERIALPILOT_EXPORT_TIMEOUT_MS", 900_000)
     )) as ExportArtifact[];
   }
@@ -743,6 +778,12 @@ export class InMemoryBackend implements MaterialBackend {
     throw new MaterialPilotError(
       "CAPABILITY_NOT_AVAILABLE",
       "Blender export requires the native Material Maker bridge."
+    );
+  }
+  exportPacked(): ExportArtifact[] {
+    throw new MaterialPilotError(
+      "CAPABILITY_NOT_AVAILABLE",
+      "Packed texture export requires the native Material Maker bridge."
     );
   }
   listTransactions(projectId: string) {
