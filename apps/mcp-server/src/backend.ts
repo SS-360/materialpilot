@@ -382,7 +382,11 @@ export class NativeBackend implements MaterialBackend {
   }
 
   searchCatalog(filter: CatalogSearch): NodeTypeDescriptor[] {
-    return this.catalog.search(filter);
+    // Default to nodes the connected Material Maker can actually instantiate.
+    return this.catalog.search({
+      materialMakerVersion: this.#manifest.materialMakerVersion,
+      ...filter
+    });
   }
 
   async #patch(patch: GraphPatch): Promise<PatchResult> {
@@ -416,7 +420,10 @@ export class NativeBackend implements MaterialBackend {
     };
     const nativeOperations = patch.operations.map((operation: GraphOperation) => {
       if (operation.type === "node.create") {
-        const descriptor = this.catalog.get(operation.nodeTypeId);
+        const descriptor = this.catalog.assertAvailable(
+          operation.nodeTypeId,
+          this.#manifest.materialMakerVersion
+        );
         if (operation.tempId) temporaryTypes.set(operation.tempId, descriptor);
         return {
           ...operation,

@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { Command } from "commander";
 import { BridgeClient, readRuntimeEndpoint } from "@materialpilot/bridge-protocol";
 import { createEntityId, type ValidationReport } from "@materialpilot/domain";
-import { extractMmgCatalog, NodeCatalog } from "@materialpilot/node-catalog";
+import { extractMmgCatalog, listMmgNativeIds, NodeCatalog } from "@materialpilot/node-catalog";
 import { parsePtex, ptexToSnapshot } from "@materialpilot/ptex";
 import { validateGraph, type RunnableValidationProfile } from "@materialpilot/validator";
 
@@ -127,13 +127,28 @@ export function createProgram(): Command {
     .command("extract")
     .argument("<node-directory>", "Material Maker node definition directory")
     .requiredOption("-o, --output <path>", "Destination JSON file")
-    .action(async (directory: string, options: { output: string }) => {
-      const extracted = await extractMmgCatalog(resolve(directory));
-      const output = resolve(options.output);
-      await access(dirname(output), constants.W_OK);
-      await writeFile(output, `${JSON.stringify({ descriptors: extracted }, null, 2)}\n`, "utf8");
-      process.stdout.write(`Extracted ${extracted.length} node descriptors to ${output}\n`);
-    });
+    .option("--material-maker-version <version>", "Release the node directory comes from", "1.7")
+    .option(
+      "--baseline <node-directory>",
+      "Previous release's node directory; nodes missing there are tagged with --material-maker-version"
+    )
+    .action(
+      async (
+        directory: string,
+        options: { output: string; materialMakerVersion: string; baseline?: string }
+      ) => {
+        const extracted = await extractMmgCatalog(resolve(directory), {
+          materialMakerVersion: options.materialMakerVersion,
+          ...(options.baseline
+            ? { baselineNativeIds: await listMmgNativeIds(resolve(options.baseline)) }
+            : {})
+        });
+        const output = resolve(options.output);
+        await access(dirname(output), constants.W_OK);
+        await writeFile(output, `${JSON.stringify({ descriptors: extracted }, null, 2)}\n`, "utf8");
+        process.stdout.write(`Extracted ${extracted.length} node descriptors to ${output}\n`);
+      }
+    );
   catalog.command("verify").action(() => {
     const current = new NodeCatalog();
     process.stdout.write(

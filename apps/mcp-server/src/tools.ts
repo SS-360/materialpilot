@@ -440,9 +440,14 @@ export function registerTools(
   server.registerTool(
     "catalog_search_nodes",
     {
-      description: "Search node descriptions, aliases, semantic tags, ports, and parameters.",
+      description:
+        "Search node descriptions, aliases, semantic tags, ports, and parameters. Results are limited to nodes available in the connected Material Maker release unless materialMakerVersion overrides it.",
       inputSchema: {
         query: z.string().optional(),
+        materialMakerVersion: z
+          .string()
+          .optional()
+          .describe('Only nodes available in this release, e.g. "1.7" or "1.8"'),
         category: z.string().optional(),
         tags: z.array(z.string()).optional(),
         inputType: z
@@ -488,7 +493,10 @@ export function registerTools(
           ...(filter.category === undefined ? {} : { category: filter.category }),
           ...(filter.tags === undefined ? {} : { tags: filter.tags }),
           ...(filter.inputType === undefined ? {} : { inputType: filter.inputType }),
-          ...(filter.outputType === undefined ? {} : { outputType: filter.outputType })
+          ...(filter.outputType === undefined ? {} : { outputType: filter.outputType }),
+          ...(filter.materialMakerVersion === undefined
+            ? {}
+            : { materialMakerVersion: filter.materialMakerVersion })
         })
       )
   );
