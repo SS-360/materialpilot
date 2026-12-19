@@ -29,12 +29,12 @@
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@materialpilot/domain": "workspace:*",
     "@materialpilot/bridge-protocol": "workspace:*",
+    "@materialpilot/domain": "workspace:*",
     "@materialpilot/node-catalog": "workspace:*",
     "@materialpilot/ptex": "workspace:*",
     "@materialpilot/security": "workspace:*",
     "@materialpilot/validator": "workspace:*",
-    "commander": "^15.0.0"
+    "commander": "^15.1.0"
   }
 }
