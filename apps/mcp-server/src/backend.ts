@@ -175,6 +175,11 @@ export class NativeBackend implements MaterialBackend {
     this.permissionMode = permissionMode;
   }
 
+  /** True while the WebSocket to the Material Maker bridge is open. */
+  get connected(): boolean {
+    return this.#client.connected;
+  }
+
   async status(): Promise<AppStatus> {
     const value = (await this.#client.request("app.get_status")) as Record<string, unknown>;
     return {

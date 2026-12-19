@@ -379,6 +379,8 @@ func _apply_operation(graph, operation: Dictionary, temporary_native_ids: Dictio
 				"parameters": operation.get("parameters", {}).duplicate(true),
 				"node_position": operation.get("position", {"x": 0, "y": 0})
 			}
+			if operation.has("genericSize"):
+				data.generic_size = clampi(int(operation.genericSize), 1, 32)
 			if operation.has("comment"):
 				var comment: Dictionary = operation.comment
 				data.title = str(comment.get("title", "Comment"))

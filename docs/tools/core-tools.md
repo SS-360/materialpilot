@@ -118,3 +118,14 @@ diff, revision, and transaction evidence as lower-level patches.
 The longer production roadmap targets 150+ tools including additional export profiles, asset
 libraries, custom nodes, mesh maps, subgraph mutation, and painting. Those surfaces are not
 registered as misleading stubs while their native safety and rollback contracts remain unavailable.
+
+## Texture tech
+
+- `texture_plan_trimsheet` (A0): strips sized in meters (needs `texelDensity`), pixels, or
+  weights become snapped pixel bands, Trimsheet `size#` fractions, and UV ranges (top-down and
+  Blender bottom-up). Overflow is scaled down with a warning.
+- `workflow_build_trimsheet` (A1, mutates graph, Material Maker 1.8+): one patch that creates a
+  Trimsheet node with `genericSize` strips and wires each strip's `sourceNodeId`. Supports `dryRun`.
+- `material_enable_live_link` (A2, mutates graph; Material Maker then writes PNGs beside the saved
+  `.ptex` on every change): one Auto Export node per connected Material channel.
+- `texture_texel_density` (A0) and `texture_estimate_vram` (A0).

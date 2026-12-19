@@ -23,6 +23,15 @@ All notable changes use Keep a Changelog conventions.
   a new atomic, idempotent `export.pack` bridge method (up to 4096 px).
 - `material_list_export_profiles`.
 - `MATERIALPILOT_WORKSPACE_ROOTS` adds save and export roots beyond the working directory.
+- Auto-reconnect: the server now connects to Material Maker on demand (throttled to every 2 s)
+  instead of staying offline when Material Maker starts after the MCP host.
+- Trim sheets: `texture_plan_trimsheet` (world-size, pixel, or weighted strips to snapped bands,
+  node fractions, and UV ranges in both conventions) and `workflow_build_trimsheet` (1.8 Trimsheet
+  node with one wired input per strip, one atomic patch). `node.create` accepts `genericSize` for
+  variadic nodes.
+- `material_enable_live_link`: 1.8 Auto Export nodes that re-save chosen channels beside the
+  `.ptex` on every change, for live texture links into Godot or Blender.
+- `texture_texel_density` and `texture_estimate_vram` (BCn/ASTC/ETC2/uncompressed, mips, budgets).
 
 ### Fixed
 

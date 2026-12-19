@@ -161,6 +161,8 @@ const nodeCreateOperationSchema = z.object({
   position: positionSchema,
   displayName: z.string().optional(),
   parameters: z.record(z.string(), parameterValueSchema).optional(),
+  /** Instance count for variadic ("#") nodes such as Trimsheet or Blend; sets generic_size. */
+  genericSize: z.number().int().min(1).max(32).optional(),
   comment: z
     .object({
       title: z.string().min(1).max(120),

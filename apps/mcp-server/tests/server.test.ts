@@ -20,7 +20,7 @@ describe("MaterialPilot MCP server", () => {
   it("lists coherent tools, resources, and prompts", async () => {
     const { client, server } = await connectedPair();
     const tools = await client.listTools();
-    expect(tools.tools).toHaveLength(146);
+    expect(tools.tools).toHaveLength(151);
     expect(tools.tools.map((tool) => tool.name)).toContain("material_export_profile");
     expect(tools.tools.map((tool) => tool.name)).toContain("graph_apply_patch");
     expect(tools.tools.map((tool) => tool.name)).toContain("workflow_create_material");
