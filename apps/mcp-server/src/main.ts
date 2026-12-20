@@ -7,6 +7,7 @@ import { BridgeClient } from "@materialpilot/bridge-protocol";
 import type { PermissionMode } from "@materialpilot/domain";
 import { InMemoryBackend, NativeBackend, type MaterialBackend } from "./backend.js";
 import { startHttpServer } from "./http.js";
+import { createLiveBackend } from "./live-backend.js";
 import { createMaterialPilotServer } from "./server.js";
 
 function permissionMode(): PermissionMode {
@@ -45,29 +46,39 @@ async function main(): Promise<void> {
   process.stderr.write("MaterialPilot MCP connected over STDIO\n");
 }
 
-async function selectBackend(mode: PermissionMode): Promise<MaterialBackend> {
-  if (process.env.MATERIALPILOT_OFFLINE === "1")
-    return new InMemoryBackend({ permissionMode: mode });
+async function connectNative(mode: PermissionMode, quiet = false): Promise<MaterialBackend | null> {
   const runtimeFile =
     process.env.MATERIALPILOT_RUNTIME_FILE ?? join(homedir(), ".materialpilot", "bridge.json");
-  if (!existsSync(runtimeFile)) {
-    process.stderr.write(
-      "MaterialPilot native bridge was not discovered; offline graph mode is active.\n"
-    );
-    return new InMemoryBackend({ permissionMode: mode });
-  }
+  if (!existsSync(runtimeFile)) return null;
   try {
     const { client, capabilities } = await BridgeClient.connectFromRuntimeFile(runtimeFile);
     process.stderr.write(
-      `MaterialPilot connected to native instance ${capabilities.instanceId}.\n`
+      `MaterialPilot connected to native instance ${capabilities.instanceId} (Material Maker ${capabilities.materialMakerVersion}).\n`
     );
     return new NativeBackend(client, capabilities, mode);
   } catch (error) {
-    process.stderr.write(
-      `MaterialPilot native bridge connection failed; offline graph mode is active: ${error instanceof Error ? error.message : String(error)}\n`
-    );
-    return new InMemoryBackend({ permissionMode: mode });
+    if (!quiet) {
+      process.stderr.write(
+        `MaterialPilot native bridge connection failed: ${error instanceof Error ? error.message : String(error)}\n`
+      );
+    }
+    return null;
   }
+}
+
+async function selectBackend(mode: PermissionMode): Promise<MaterialBackend> {
+  if (process.env.MATERIALPILOT_OFFLINE === "1")
+    return new InMemoryBackend({ permissionMode: mode });
+  const initial = await connectNative(mode);
+  if (!initial) {
+    process.stderr.write(
+      "MaterialPilot native bridge not reachable; offline graph mode is active and MaterialPilot will connect when Material Maker starts.\n"
+    );
+  }
+  return createLiveBackend(initial ?? new InMemoryBackend({ permissionMode: mode }), {
+    connect: () => connectNative(mode, true),
+    isLive: (backend) => backend instanceof NativeBackend && backend.connected
+  });
 }
 
 main().catch((error: unknown) => {

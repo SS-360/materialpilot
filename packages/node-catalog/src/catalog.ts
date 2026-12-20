@@ -5,6 +5,7 @@ import {
   type PortDataType
 } from "@materialpilot/domain";
 import { builtinNodeDescriptors } from "./builtin.js";
+import { isMaterialMakerVersionAtLeast } from "./versions.js";
 import generatedCatalog from "./generated.json" with { type: "json" };
 import {
   nodeTypeDescriptorSchema,
@@ -18,6 +19,8 @@ export type CatalogSearch = {
   tags?: readonly string[];
   inputType?: PortDataType;
   outputType?: PortDataType;
+  /** Only nodes available in this Material Maker release. */
+  materialMakerVersion?: string;
 };
 
 export class NodeCatalog {
@@ -84,6 +87,7 @@ export class NodeCatalog {
       return (
         (!query || haystack.includes(query)) &&
         (!filter.category || descriptor.category === filter.category) &&
+        isAvailableIn(descriptor, filter.materialMakerVersion) &&
         (!filter.tags || filter.tags.every((tag) => descriptor.semanticTags.includes(tag))) &&
         (!filter.inputType ||
           descriptor.inputs.some((port) => isPortCompatible(filter.inputType!, port.dataType))) &&
@@ -91,6 +95,22 @@ export class NodeCatalog {
           descriptor.outputs.some((port) => isPortCompatible(port.dataType, filter.outputType!)))
       );
     });
+  }
+
+  /** Throws when a node type needs a newer Material Maker than the connected runtime. */
+  assertAvailable(typeIdOrAlias: string, materialMakerVersion: string | null | undefined) {
+    const descriptor = this.get(typeIdOrAlias);
+    if (!isAvailableIn(descriptor, materialMakerVersion)) {
+      throw new MaterialPilotError(
+        "NODE_TYPE_UNAVAILABLE",
+        `${descriptor.displayName} (${descriptor.nativeId}) requires Material Maker ${descriptor.compatibility.minMaterialMakerVersion} or newer; the connected runtime is ${materialMakerVersion}.`,
+        {
+          repairSuggestion:
+            "Upgrade Material Maker, or search the catalog with materialMakerVersion set to the runtime version."
+        }
+      );
+    }
+    return descriptor;
   }
 
   compatibleTargets(outputType: PortDataType): NodeTypeDescriptor[] {
@@ -129,6 +149,16 @@ const compatibility: Readonly<Record<PortDataType, readonly PortDataType[]>> = {
     "unknown"
   ]
 };
+
+export function isAvailableIn(
+  descriptor: NodeTypeDescriptor,
+  materialMakerVersion: string | null | undefined
+): boolean {
+  return isMaterialMakerVersionAtLeast(
+    materialMakerVersion,
+    descriptor.compatibility.minMaterialMakerVersion
+  );
+}
 
 export function isPortCompatible(output: PortDataType, input: PortDataType): boolean {
   return compatibility[output].includes(input);

@@ -83,6 +83,17 @@ batch, PBR, and workflow tools all compile down to the same graph-patch transact
   `material_set_resolution`, `material_set_transparency`, `material_set_depth_scale`,
   `material_export_blender`
 
+## Engine export and channel packing
+
+- `material_list_export_profiles` (A0): profile layouts and normal conventions.
+- `material_export_profile` (A3, writes textures and an optional `.tres`): `godot`, `unreal`,
+  `unity_hdrp`, `unity_urp`, `blender`. Every target path passes workspace export policy before
+  the bridge renders. `godotProjectRoot` must be a readable root and contain the export folder.
+- `material_pack_channels` (A3, writes textures): up to 16 textures, each 1 to 4 channels taken
+  from a Material source component (optionally inverted) or a constant. Unconnected sources use
+  PBR defaults (AO 1, roughness 1, metallic 0, flat normal). Output is 8-bit PNG unless the suffix
+  ends in `.exr`.
+
 ## Preview, diagnostics, and performance
 
 - `preview_render_node_output`, `preview_get_configuration`, `preview_can_render_node`,
@@ -107,3 +118,14 @@ diff, revision, and transaction evidence as lower-level patches.
 The longer production roadmap targets 150+ tools including additional export profiles, asset
 libraries, custom nodes, mesh maps, subgraph mutation, and painting. Those surfaces are not
 registered as misleading stubs while their native safety and rollback contracts remain unavailable.
+
+## Texture tech
+
+- `texture_plan_trimsheet` (A0): strips sized in meters (needs `texelDensity`), pixels, or
+  weights become snapped pixel bands, Trimsheet `size#` fractions, and UV ranges (top-down and
+  Blender bottom-up). Overflow is scaled down with a warning.
+- `workflow_build_trimsheet` (A1, mutates graph, Material Maker 1.8+): one patch that creates a
+  Trimsheet node with `genericSize` strips and wires each strip's `sourceNodeId`. Supports `dryRun`.
+- `material_enable_live_link` (A2, mutates graph; Material Maker then writes PNGs beside the saved
+  `.ptex` on every change): one Auto Export node per connected Material channel.
+- `texture_texel_density` (A0) and `texture_estimate_vram` (A0).

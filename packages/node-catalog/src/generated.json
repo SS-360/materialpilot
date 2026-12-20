@@ -3479,6 +3479,59 @@
       "safety": "safe"
     },
     {
+      "typeId": "mm.generated.clouds-noise2",
+      "nativeId": "clouds_noise2",
+      "displayName": "Clouds",
+      "category": "subgraph",
+      "description": "A node to generate various composite cloud noises",
+      "semanticTags": ["subgraph"],
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "label": "Output",
+          "dataType": "grayscale",
+          "required": false,
+          "description": "The grayscale noise output"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "param1",
+          "label": "Type",
+          "type": "number",
+          "default": 0,
+          "required": true,
+          "description": "The type of clouds noise to generate"
+        },
+        {
+          "name": "n_scale",
+          "label": "Scale",
+          "type": "number",
+          "default": 1,
+          "required": true,
+          "minimum": 1,
+          "maximum": 8,
+          "step": 1,
+          "description": "The scale of the noise pattern"
+        },
+        {
+          "name": "param0",
+          "label": "Resolution",
+          "type": "number",
+          "default": 11,
+          "required": true,
+          "description": "The resolution of the output"
+        }
+      ],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["clouds_noise2"]
+      },
+      "safety": "safe"
+    },
+    {
       "typeId": "mm.generated.color-conversion",
       "nativeId": "color_conversion",
       "displayName": "Color Conversion",
@@ -3712,7 +3765,7 @@
       "nativeId": "colorspace_roundtrip",
       "displayName": "Colorspace Roundtrip",
       "category": "subgraph",
-      "description": "",
+      "description": "Converts input to another colorspace, applies a \"lambda subgraph\" to individual channels in that colorspace, and converts it back to RGB.",
       "semanticTags": ["subgraph"],
       "inputs": [
         {
@@ -4086,6 +4139,119 @@
       "compatibility": {
         "minMaterialMakerVersion": "1.7",
         "aliases": ["convert_to_rgb"]
+      },
+      "safety": "safe"
+    },
+    {
+      "typeId": "mm.generated.crop",
+      "nativeId": "crop",
+      "displayName": "Crop",
+      "category": "generated",
+      "description": "Crops an image",
+      "semanticTags": [],
+      "inputs": [
+        {
+          "name": "in",
+          "label": "Input image",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Input image to be cropped"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "preview_0",
+          "label": "Preview",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Image cropping preview"
+        },
+        {
+          "name": "cropped_image_1",
+          "label": "Cropped image",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Result of the crop operation"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "edge",
+          "label": "Edge",
+          "type": "enum",
+          "default": 3,
+          "required": true,
+          "values": [0, 1, 2, 3],
+          "description": "Specifies filling mode beyond the crop area."
+        },
+        {
+          "name": "keep_aspect",
+          "label": "Keep Aspect",
+          "type": "boolean",
+          "default": false,
+          "required": true,
+          "description": "When set, cropped output is scaled to fit the unit square, centered with aspect ratio(based on the crop area) kept."
+        },
+        {
+          "name": "x1",
+          "label": "Corner 1",
+          "type": "number",
+          "default": -0.5,
+          "required": true,
+          "minimum": -0.5,
+          "maximum": 0.5,
+          "step": 0.01,
+          "description": "Position for the first crop handle on the X axis."
+        },
+        {
+          "name": "y1",
+          "label": "3:",
+          "type": "number",
+          "default": -0.5,
+          "required": true,
+          "minimum": -0.5,
+          "maximum": 0.5,
+          "step": 0.01,
+          "description": "Position for the first crop handle on the Y axis."
+        },
+        {
+          "name": "x2",
+          "label": "Corner 2",
+          "type": "number",
+          "default": 0.5,
+          "required": true,
+          "minimum": -0.5,
+          "maximum": 0.5,
+          "step": 0.01,
+          "description": "Position for the second crop handle on the X axis"
+        },
+        {
+          "name": "y2",
+          "label": "4:",
+          "type": "number",
+          "default": 0.5,
+          "required": true,
+          "minimum": -0.5,
+          "maximum": 0.5,
+          "step": 0.01,
+          "description": "Position for the second crop handle on the Y axis."
+        },
+        {
+          "name": "pa",
+          "label": "Preview",
+          "type": "number",
+          "default": 0.5,
+          "required": true,
+          "minimum": 0,
+          "maximum": 1,
+          "step": 0.01,
+          "description": "Background opacity in preview output."
+        }
+      ],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["crop"]
       },
       "safety": "safe"
     },
@@ -7576,7 +7742,7 @@
           "type": "number",
           "default": 0,
           "required": true,
-          "description": "Apply the blur filter horizontally, vertically of in both directions"
+          "description": "Apply the blur filter horizontally, vertically or in both directions"
         },
         {
           "name": "param3",
@@ -7591,6 +7757,87 @@
       "compatibility": {
         "minMaterialMakerVersion": "1.7",
         "aliases": ["gaussian_blur"]
+      },
+      "safety": "safe"
+    },
+    {
+      "typeId": "mm.generated.gaussian-blur-hq",
+      "nativeId": "gaussian_blur_hq",
+      "displayName": "Gaussian Blur HQ",
+      "category": "subgraph",
+      "description": "Applys a gaussian blur on its input",
+      "semanticTags": ["subgraph"],
+      "inputs": [
+        {
+          "name": "input",
+          "label": "Input",
+          "dataType": "rgba",
+          "required": false,
+          "description": "The input image"
+        },
+        {
+          "name": "amount",
+          "label": "Strength map",
+          "dataType": "grayscale",
+          "required": false,
+          "description": "A map that controls the strength of the blur filter"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "port0",
+          "label": "Output",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Shows the generated blurred image"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "param0",
+          "label": "Grid size:",
+          "type": "number",
+          "default": 9,
+          "required": true,
+          "description": "The resolution of the input image"
+        },
+        {
+          "name": "param1",
+          "label": "Sigma:",
+          "type": "number",
+          "default": 0.2,
+          "required": true,
+          "description": "The strength of the blur filter"
+        },
+        {
+          "name": "param2",
+          "label": "Direction:",
+          "type": "number",
+          "default": 0,
+          "required": true,
+          "description": "Apply the blur filter horizontally, vertically or in both directions"
+        },
+        {
+          "name": "param4",
+          "label": "Quality [%]",
+          "type": "number",
+          "default": 100,
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "param3",
+          "label": "32 Bits",
+          "type": "number",
+          "default": 0,
+          "required": true,
+          "description": "Use 32-bit buffers when storing input/outputs. Reduces banding artifacts but could result in higher video memory usage."
+        }
+      ],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["gaussian_blur_hq"]
       },
       "safety": "safe"
     },
@@ -7657,6 +7904,79 @@
       "safety": "safe"
     },
     {
+      "typeId": "mm.generated.gaussian-blur-x-hq",
+      "nativeId": "gaussian_blur_x_hq",
+      "displayName": "gaussian_blur_x_hq",
+      "category": "generated",
+      "description": "Extracted from a Material Maker node definition.",
+      "semanticTags": [],
+      "inputs": [
+        {
+          "name": "in",
+          "label": "in",
+          "dataType": "rgba",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "amount",
+          "label": "amount",
+          "dataType": "grayscale",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "port_0_0",
+          "label": "Port 0",
+          "dataType": "rgba",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "size",
+          "label": "Size",
+          "type": "integer",
+          "default": 9,
+          "required": true,
+          "minimum": 4,
+          "maximum": 12,
+          "description": ""
+        },
+        {
+          "name": "sigma",
+          "label": "Sigma",
+          "type": "number",
+          "default": 0.5,
+          "required": true,
+          "minimum": 0,
+          "maximum": 2,
+          "step": 0.01,
+          "description": ""
+        },
+        {
+          "name": "quality",
+          "label": "Quality",
+          "type": "number",
+          "default": 50,
+          "required": true,
+          "minimum": 1,
+          "maximum": 100,
+          "step": 1,
+          "description": ""
+        }
+      ],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["gaussian_blur_x_hq"]
+      },
+      "safety": "safe"
+    },
+    {
       "typeId": "mm.generated.gaussian-blur-y",
       "nativeId": "gaussian_blur_y",
       "displayName": "gaussian_blur_y",
@@ -7715,6 +8035,79 @@
       "compatibility": {
         "minMaterialMakerVersion": "1.7",
         "aliases": ["gaussian_blur_y"]
+      },
+      "safety": "safe"
+    },
+    {
+      "typeId": "mm.generated.gaussian-blur-y-hq",
+      "nativeId": "gaussian_blur_y_hq",
+      "displayName": "gaussian_blur_y_hq",
+      "category": "generated",
+      "description": "Extracted from a Material Maker node definition.",
+      "semanticTags": [],
+      "inputs": [
+        {
+          "name": "in",
+          "label": "in",
+          "dataType": "rgba",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "amount",
+          "label": "amount",
+          "dataType": "grayscale",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "port_0_0",
+          "label": "Port 0",
+          "dataType": "rgba",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "size",
+          "label": "Size",
+          "type": "integer",
+          "default": 9,
+          "required": true,
+          "minimum": 4,
+          "maximum": 12,
+          "description": ""
+        },
+        {
+          "name": "sigma",
+          "label": "Sigma",
+          "type": "number",
+          "default": 0.5,
+          "required": true,
+          "minimum": 0,
+          "maximum": 2,
+          "step": 0.01,
+          "description": ""
+        },
+        {
+          "name": "quality",
+          "label": "Quality",
+          "type": "number",
+          "default": 0.5,
+          "required": true,
+          "minimum": 1,
+          "maximum": 100,
+          "step": 1,
+          "description": ""
+        }
+      ],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["gaussian_blur_y_hq"]
       },
       "safety": "safe"
     },
@@ -11953,7 +12346,7 @@
       "outputs": [
         {
           "name": "port_0_0",
-          "label": "Port 0",
+          "label": "B",
           "dataType": "color",
           "required": false,
           "description": ""
@@ -13334,7 +13727,7 @@
     {
       "typeId": "mm.generated.rgba-to-fill",
       "nativeId": "rgba_to_fill",
-      "displayName": "RGBA to Fill",
+      "displayName": "Fill from RGBA",
       "category": "generated",
       "description": "A node that encodes Fill information from RGBA",
       "semanticTags": [],
@@ -14729,7 +15122,7 @@
           "required": true,
           "minimum": 0,
           "maximum": 1,
-          "step": 0.1,
+          "step": 0.01,
           "description": "Width of the cross"
         },
         {
@@ -14740,7 +15133,7 @@
           "required": true,
           "minimum": 0,
           "maximum": 1,
-          "step": 0.1,
+          "step": 0.01,
           "description": "Height of the cross"
         },
         {
@@ -16558,7 +16951,7 @@
           "required": true,
           "minimum": 0,
           "maximum": 1,
-          "step": 0.1,
+          "step": 0.01,
           "description": ""
         }
       ],
@@ -19161,7 +19554,7 @@
           "required": true,
           "minimum": 0,
           "maximum": 1,
-          "step": 0.1,
+          "step": 0.01,
           "description": "Inner radius of the 5-point star"
         },
         {
@@ -19715,6 +20108,46 @@
       "safety": "safe"
     },
     {
+      "typeId": "mm.generated.set-alpha",
+      "nativeId": "set_alpha",
+      "displayName": "Set Alpha",
+      "category": "generated",
+      "description": "Sets alpha channel for the input Image. When no alpha is provided, the alpha from the input image is used.",
+      "semanticTags": [],
+      "inputs": [
+        {
+          "name": "in",
+          "label": "Input",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Input image"
+        },
+        {
+          "name": "a",
+          "label": "Alpha",
+          "dataType": "grayscale",
+          "required": false,
+          "description": "Alpha"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output_0",
+          "label": "Output",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Output image with alpha applied"
+        }
+      ],
+      "parameters": [],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["set_alpha"]
+      },
+      "safety": "safe"
+    },
+    {
       "typeId": "mm.generated.seven-segment",
       "nativeId": "seven_segment",
       "displayName": "Simple 7-seg number display",
@@ -19987,7 +20420,7 @@
         },
         {
           "name": "sides",
-          "label": "Sides count",
+          "label": "Sides",
           "type": "number",
           "default": 3,
           "required": true,
@@ -19998,7 +20431,7 @@
         },
         {
           "name": "radius",
-          "label": "Shape size",
+          "label": "Radius",
           "type": "number",
           "default": 1,
           "required": true,
@@ -20009,7 +20442,7 @@
         },
         {
           "name": "edge",
-          "label": "Edge width",
+          "label": "Edge",
           "type": "number",
           "default": 0.2,
           "required": true,
@@ -21512,6 +21945,13 @@
           "dataType": "color",
           "required": false,
           "description": "Per instance UVs. Can be used with Custom UV node."
+        },
+        {
+          "name": "port_3_3",
+          "label": "Center UV",
+          "dataType": "color",
+          "required": false,
+          "description": ""
         }
       ],
       "parameters": [
@@ -24437,6 +24877,13 @@
           "dataType": "color",
           "required": false,
           "description": "Per instance UVs. Can be used with Custom UV node."
+        },
+        {
+          "name": "instance_center_3",
+          "label": "Instance center",
+          "dataType": "color",
+          "required": false,
+          "description": "Shows the position of each instance. Can be used with Custom UV node."
         }
       ],
       "parameters": [
@@ -25780,6 +26227,60 @@
       "safety": "safe"
     },
     {
+      "typeId": "mm.generated.trimsheet",
+      "nativeId": "trimsheet",
+      "displayName": "Trimsheet",
+      "category": "generated",
+      "description": "Create a trimsheet from its inputs",
+      "semanticTags": [],
+      "inputs": [
+        {
+          "name": "in",
+          "label": "Input#",
+          "dataType": "rgba",
+          "required": false,
+          "description": "An input image"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output_0",
+          "label": "Output",
+          "dataType": "rgba",
+          "required": false,
+          "description": "Shows the trimsheet"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "size#",
+          "label": "Size",
+          "type": "number",
+          "default": 0.25,
+          "required": true,
+          "minimum": 0,
+          "maximum": 1,
+          "step": 0.001,
+          "description": "The size of the section of the trim sheet"
+        },
+        {
+          "name": "d",
+          "label": "Direction",
+          "type": "enum",
+          "default": 1,
+          "required": true,
+          "values": [0, 1],
+          "description": "The trimsheet direction"
+        }
+      ],
+      "relativeCost": "unknown",
+      "compatibility": {
+        "minMaterialMakerVersion": "1.8",
+        "aliases": ["trimsheet"]
+      },
+      "safety": "safe"
+    },
+    {
       "typeId": "mm.generated.truchet",
       "nativeId": "truchet",
       "displayName": "Truchet pattern",
@@ -26995,7 +27496,7 @@
         },
         {
           "name": "amount",
-          "label": "Strength",
+          "label": "Amount",
           "type": "number",
           "default": 0,
           "required": true,

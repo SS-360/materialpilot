@@ -71,6 +71,20 @@ export type ExportArtifact = {
   sha256: string;
 };
 
+/** A packed texture with sources resolved to Material node indexes, as sent to the bridge. */
+export type NativePackRequest = {
+  prefix: string;
+  size?: number;
+  textures: Array<{
+    suffix: string;
+    format: "png" | "exr";
+    channels: Array<
+      | { output: number; input: number; channel: number; invert: boolean; fallback: number }
+      | { constant: number }
+    >;
+  }>;
+};
+
 export type MaterialBackend = {
   readonly catalog: NodeCatalog;
   readonly permissionMode: PermissionMode;
@@ -118,6 +132,13 @@ export type MaterialBackend = {
   ): Awaitable<ExportArtifact[]>;
   listTransactions(projectId: string): Awaitable<Transaction[]>;
   searchCatalog(filter: CatalogSearch): NodeTypeDescriptor[];
+  exportPacked(
+    projectId: string,
+    request: NativePackRequest,
+    expectedRevision: number,
+    idempotencyKey: string,
+    overwrite: boolean
+  ): Awaitable<ExportArtifact[]>;
 };
 
 type NativeGraphResponse = {
@@ -152,6 +173,11 @@ export class NativeBackend implements MaterialBackend {
     this.#client = client;
     this.#manifest = manifest;
     this.permissionMode = permissionMode;
+  }
+
+  /** True while the WebSocket to the Material Maker bridge is open. */
+  get connected(): boolean {
+    return this.#client.connected;
   }
 
   async status(): Promise<AppStatus> {
@@ -377,12 +403,30 @@ export class NativeBackend implements MaterialBackend {
     )) as ExportArtifact[];
   }
 
+  async exportPacked(
+    projectId: string,
+    request: NativePackRequest,
+    expectedRevision: number,
+    idempotencyKey: string,
+    overwrite: boolean
+  ): Promise<ExportArtifact[]> {
+    return (await this.#client.request(
+      "export.pack",
+      { projectId, expectedRevision, idempotencyKey, overwrite, ...request },
+      configuredTimeout("MATERIALPILOT_EXPORT_TIMEOUT_MS", 900_000)
+    )) as ExportArtifact[];
+  }
+
   listTransactions(): Transaction[] {
     return [];
   }
 
   searchCatalog(filter: CatalogSearch): NodeTypeDescriptor[] {
-    return this.catalog.search(filter);
+    // Default to nodes the connected Material Maker can actually instantiate.
+    return this.catalog.search({
+      materialMakerVersion: this.#manifest.materialMakerVersion,
+      ...filter
+    });
   }
 
   async #patch(patch: GraphPatch): Promise<PatchResult> {
@@ -416,7 +460,10 @@ export class NativeBackend implements MaterialBackend {
     };
     const nativeOperations = patch.operations.map((operation: GraphOperation) => {
       if (operation.type === "node.create") {
-        const descriptor = this.catalog.get(operation.nodeTypeId);
+        const descriptor = this.catalog.assertAvailable(
+          operation.nodeTypeId,
+          this.#manifest.materialMakerVersion
+        );
         if (operation.tempId) temporaryTypes.set(operation.tempId, descriptor);
         return {
           ...operation,
@@ -736,6 +783,12 @@ export class InMemoryBackend implements MaterialBackend {
     throw new MaterialPilotError(
       "CAPABILITY_NOT_AVAILABLE",
       "Blender export requires the native Material Maker bridge."
+    );
+  }
+  exportPacked(): ExportArtifact[] {
+    throw new MaterialPilotError(
+      "CAPABILITY_NOT_AVAILABLE",
+      "Packed texture export requires the native Material Maker bridge."
     );
   }
   listTransactions(projectId: string) {

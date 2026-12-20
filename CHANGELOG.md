@@ -2,6 +2,44 @@
 
 All notable changes use Keep a Changelog conventions.
 
+## [Unreleased]
+
+### Added
+
+- Material Maker 1.8 support. The generated catalog now comes from the 1.8 node library (399
+  descriptors) and tags each node with the release that introduced it: Trimsheet, Crop, Set Alpha,
+  Gaussian Blur HQ (+X/Y), and Clouds Noise 2 require 1.8. Tiler and Splatter expose 1.8's
+  instance-center outputs.
+- Built-in `mm.workflow.auto-export` descriptor for 1.8's Auto Export node (filesystem safety class).
+- `catalog extract --material-maker-version <v> --baseline <older-node-dir>` to regenerate the
+  catalog with per-node minimum versions.
+- `catalog_search_nodes` filters to the connected release by default and accepts
+  `materialMakerVersion`. Creating a node the runtime lacks fails with `NODE_TYPE_UNAVAILABLE`.
+
+- Engine export profiles via `material_export_profile`: Godot (ORM + `ORMMaterial3D` `.tres` with
+  `res://` paths), Unreal (ORM, DirectX normal), Unity HDRP (mask map), Unity URP
+  (metallic-smoothness), and Blender (returns a Principled BSDF build script).
+- `material_pack_channels` for arbitrary channel packing with inversion and constants, backed by
+  a new atomic, idempotent `export.pack` bridge method (up to 4096 px).
+- `material_list_export_profiles`.
+- `MATERIALPILOT_WORKSPACE_ROOTS` adds save and export roots beyond the working directory.
+- Auto-reconnect: the server now connects to Material Maker on demand (throttled to every 2 s)
+  instead of staying offline when Material Maker starts after the MCP host.
+- Trim sheets: `texture_plan_trimsheet` (world-size, pixel, or weighted strips to snapped bands,
+  node fractions, and UV ranges in both conventions) and `workflow_build_trimsheet` (1.8 Trimsheet
+  node with one wired input per strip, one atomic patch). `node.create` accepts `genericSize` for
+  variadic nodes.
+- `material_enable_live_link`: 1.8 Auto Export nodes that re-save chosen channels beside the
+  `.ptex` on every change, for live texture links into Godot or Blender.
+- `texture_texel_density` and `texture_estimate_vram` (BCn/ASTC/ETC2/uncompressed, mips, budgets).
+
+### Fixed
+
+- The bridge now reports the real Material Maker release from `application/config/actual_release`
+  instead of always falling back to "1.7".
+- The catalog extractor tolerates trailing commas, which Godot accepts and 1.8's
+  `smooth_curvature2.mmg` uses. Unlabelled outputs get a display label from their shader expression.
+
 ## [0.1.0] - 2026-07-17
 
 ### Added
