@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/SS-360/materialpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/SS-360/materialpilot/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Material Maker](https://img.shields.io/badge/Material%20Maker-1.7-478CBF)](https://github.com/RodZill4/material-maker)
+[![Material Maker](https://img.shields.io/badge/Material%20Maker-1.7%20%7C%201.8-478CBF)](https://github.com/RodZill4/material-maker)
 [![Godot](https://img.shields.io/badge/Godot-4.7-478CBF)](https://godotengine.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.13.0-339933)](https://nodejs.org/)
 
@@ -13,7 +13,7 @@ export real Material Maker projects. It works through Material Maker's native gr
 not UI coordinates, and keeps the procedural graph editable for artists.
 
 The current `0.1.0` implementation preview exposes **143 typed MCP tools**, a generated catalog of
-**392 Material Maker 1.7 node definitions**, revision-safe graph transactions, deterministic
+**399 Material Maker 1.8 node definitions** (each tagged with the release that introduced it), revision-safe graph transactions, deterministic
 validation, bounded rendering, named recovery snapshots, native undo/redo, and verified
 Blender-profile PBR export.
 
@@ -50,7 +50,7 @@ flowchart LR
     Host["MCP host<br/>Codex · IDE · CLI"]
     Server["MaterialPilot MCP server<br/>TypeScript"]
     Bridge["Native bridge<br/>GDScript"]
-    Maker["Material Maker 1.7<br/>Godot 4.7"]
+    Maker["Material Maker 1.7 / 1.8<br/>Godot 4.7"]
     Core["Domain services<br/>schemas · graph engine · validator · security"]
 
     Host <-->|"MCP over STDIO or authenticated HTTP"| Server
@@ -79,19 +79,19 @@ For the design rationale, see the [architecture overview](docs/architecture/over
 
 ## Capabilities
 
-| Area        | Current support                                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| Application | Health, status, version, capability, limit, and live/offline-mode discovery                                         |
-| Projects    | List, inspect, create native material tabs, save `.ptex`, and create named recovery snapshots                       |
-| Catalog     | Search and inspect 392 generated Material Maker 1.7 node descriptors, ports, parameters, aliases, and compatibility |
-| Graphs      | Read canonical snapshots, plan patches, dry-run, apply atomically, diff, validate, undo, and redo                   |
-| Editing     | Create, delete, connect, disconnect, move, parameterize, batch-edit, comment, and expose remote controls            |
-| Layout      | Semantic stages, comments, positions, selection, graph organization, and output-preserving repair workflows         |
-| PBR         | Albedo, roughness, metallic, normal, height/depth, ambient occlusion, emission, and related output inspection       |
-| Preview     | Bounded node-output PNGs and renderer-backed sphere/plane material previews                                         |
-| Export      | Policy-constrained Blender-profile PNG/EXR maps with temporary publication and hash verification                    |
-| Diagnostics | Deterministic validation, transaction history, performance inspection, structured errors, and correlation evidence  |
-| Workflows   | Cracked stone, basalt, sandstone, lava, oxidized metal, and a complete abandoned-industrial-floor workflow          |
+| Area        | Current support                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application | Health, status, version, capability, limit, and live/offline-mode discovery                                                                             |
+| Projects    | List, inspect, create native material tabs, save `.ptex`, and create named recovery snapshots                                                           |
+| Catalog     | Search and inspect 399 generated Material Maker 1.8 node descriptors (filtered to the connected release), ports, parameters, aliases, and compatibility |
+| Graphs      | Read canonical snapshots, plan patches, dry-run, apply atomically, diff, validate, undo, and redo                                                       |
+| Editing     | Create, delete, connect, disconnect, move, parameterize, batch-edit, comment, and expose remote controls                                                |
+| Layout      | Semantic stages, comments, positions, selection, graph organization, and output-preserving repair workflows                                             |
+| PBR         | Albedo, roughness, metallic, normal, height/depth, ambient occlusion, emission, and related output inspection                                           |
+| Preview     | Bounded node-output PNGs and renderer-backed sphere/plane material previews                                                                             |
+| Export      | Policy-constrained Blender-profile PNG/EXR maps with temporary publication and hash verification                                                        |
+| Diagnostics | Deterministic validation, transaction history, performance inspection, structured errors, and correlation evidence                                      |
+| Workflows   | Cracked stone, basalt, sandstone, lava, oxidized metal, and a complete abandoned-industrial-floor workflow                                              |
 
 The authoritative schema and behavior for each tool are documented in the
 [tool reference](docs/tools/core-tools.md).
@@ -133,12 +133,12 @@ automation in a sensitive workspace.
 | -------------- | -------------------------- | ------------------------------------------------------- |
 | Node.js        | 22.13.0 or newer           | MCP server, CLI, packages, and tests                    |
 | pnpm           | 11.9.0                     | Source builds and development                           |
-| Material Maker | 1.7                        | Live procedural material editing                        |
+| Material Maker | 1.7, 1.8                   | Live procedural material editing                        |
 | Godot          | 4.7 stable                 | Running or exporting Material Maker from source         |
 | MCP host       | Current compatible release | Codex Desktop, Codex CLI, an IDE, or another MCP client |
 
 The TypeScript workspace and CI target Windows, Linux, and macOS. The native compatibility suite is
-pinned to Material Maker 1.7 and Godot 4.7. Renderer-backed preview and export operations require a
+tested against Material Maker 1.7 and 1.8 on Godot 4.7. Renderer-backed preview and export operations require a
 real Godot rendering device and are deliberately unavailable in headless sessions.
 
 ## Quick start
@@ -169,7 +169,7 @@ Close Material Maker before installing or updating the addon. Copy:
 apps/material-maker-bridge/addon/materialpilot
 ```
 
-into the Material Maker 1.7 source project as:
+into the Material Maker 1.8 (or 1.7) source project as:
 
 ```text
 addons/materialpilot
@@ -179,7 +179,7 @@ For example, in PowerShell:
 
 ```powershell
 $materialPilot = 'D:\path\to\materialpilot'
-$materialMaker = 'D:\path\to\material-maker-1.7'
+$materialMaker = 'D:\path\to\material-maker-1.8'
 $target = Join-Path $materialMaker 'addons\materialpilot'
 
 New-Item -ItemType Directory -Force $target | Out-Null
@@ -264,7 +264,7 @@ A renderer-backed live session should report values equivalent to:
 {
   "bridgeConnected": true,
   "offlineMode": false,
-  "materialMakerVersion": "1.7",
+  "materialMakerVersion": "1.8",
   "godotVersion": "4.7-stable"
 }
 ```
@@ -359,11 +359,11 @@ status behavior.
 
 ### Full Material Maker contract
 
-Install the current addon into a Material Maker 1.7 source checkout, then run:
+Install the current addon into a Material Maker 1.8 (or 1.7) source checkout, then run:
 
 ```powershell
 $env:GODOT_BIN = 'C:\path\to\Godot_v4.7-stable.exe'
-$env:MATERIAL_MAKER_PROJECT = 'D:\path\to\material-maker-1.7'
+$env:MATERIAL_MAKER_PROJECT = 'D:\path\to\material-maker-1.8'
 pnpm test:material-maker
 ```
 

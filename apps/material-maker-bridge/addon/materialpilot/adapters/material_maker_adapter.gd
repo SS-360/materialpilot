@@ -4,8 +4,12 @@ var _revisions: Dictionary = {}
 var _idempotency: Dictionary = {}
 
 func get_material_maker_version() -> String:
-	var version := str(ProjectSettings.get_setting("application/config/version", ""))
-	return "1.7" if version.strip_edges().is_empty() else version
+	# Material Maker stores its release in application/config/actual_release ("1.8").
+	for key in ["application/config/actual_release", "application/config/release", "application/config/version"]:
+		var version := str(ProjectSettings.get_setting(key, "")).strip_edges()
+		if not version.is_empty():
+			return version
+	return "unknown"
 
 func get_features() -> Dictionary:
 	var graph = _current_graph()

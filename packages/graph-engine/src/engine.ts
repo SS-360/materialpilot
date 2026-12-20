@@ -94,7 +94,7 @@ export class GraphEngine extends EventEmitter {
       graphIds: [snapshot.graphId],
       createdAt: now,
       modifiedAt: now,
-      compatibility: { materialMakerVersion: "1.7", schemaVersion: "1" }
+      compatibility: { materialMakerVersion: "1.8", schemaVersion: "1" }
     };
     this.repository.create(project, completeSnapshot);
     this.emit("project.opened", structuredClone(project));

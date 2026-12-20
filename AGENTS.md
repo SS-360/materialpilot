@@ -2,7 +2,7 @@
 
 ## Purpose
 
-MaterialPilot gives MCP clients a typed, observable, reversible integration with Material Maker 1.7 on Godot 4.7. Preserve editable graph state and human control.
+MaterialPilot gives MCP clients a typed, observable, reversible integration with Material Maker 1.7 and 1.8 on Godot 4.7. Node descriptors carry `minMaterialMakerVersion`; never create a node the connected release does not have. Preserve editable graph state and human control.
 
 ## Architecture boundaries
 
