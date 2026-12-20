@@ -632,5 +632,48 @@ export const builtinNodeDescriptors: readonly NodeTypeDescriptor[] = [
     relativeCost: "low",
     compatibility: { minMaterialMakerVersion: "1.7", aliases: ["remote"] },
     safety: "safe"
+  },
+  {
+    typeId: "mm.workflow.auto-export",
+    nativeId: "autoexport",
+    displayName: "Auto Export",
+    category: "workflow",
+    description:
+      "Material Maker 1.8+: saves its input as an image next to the project whenever the input changes. Use it to hot-reload textures in Godot or Blender while editing.",
+    semanticTags: ["export", "live-link", "buffer"],
+    inputs: [
+      {
+        name: "in",
+        label: "Input",
+        dataType: "rgba",
+        required: true,
+        description: "Image written to disk on every change"
+      }
+    ],
+    outputs: [],
+    parameters: [
+      {
+        name: "size",
+        label: "Size",
+        type: "integer",
+        default: 10,
+        required: true,
+        minimum: 4,
+        maximum: 13,
+        step: 1,
+        description: "Export resolution as a power of two (10 = 1024 px)"
+      },
+      {
+        name: "filename",
+        label: "Filename",
+        type: "string",
+        default: "texture.png",
+        required: true,
+        description: "Output file, relative to the saved .ptex project"
+      }
+    ],
+    relativeCost: "medium",
+    compatibility: { minMaterialMakerVersion: "1.8", aliases: ["autoexport", "auto_export"] },
+    safety: "filesystem"
   }
 ];

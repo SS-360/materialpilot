@@ -76,6 +76,37 @@ async function walk(directory: string): Promise<string[]> {
   return nested.flat();
 }
 
+/**
+ * Godot's JSON parser accepts trailing commas and some shipped .mmg files rely on it
+ * (smooth_curvature2.mmg in 1.8). Strip them outside of strings before parsing.
+ */
+export function parseLenientJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    let output = "";
+    let inString = false;
+    for (let index = 0; index < text.length; index += 1) {
+      const char = text[index]!;
+      if (inString) {
+        output += char;
+        if (char === "\\") {
+          output += text[index + 1] ?? "";
+          index += 1;
+        } else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      if (char === ",") {
+        const rest = text.slice(index + 1).trimStart();
+        if (rest.startsWith("]") || rest.startsWith("}")) continue;
+      }
+      output += char;
+    }
+    return JSON.parse(output);
+  }
+}
+
 function slug(value: string): string {
   const normalized = value
     .trim()
@@ -85,10 +116,25 @@ function slug(value: string): string {
   return normalized || "port";
 }
 
+/** Unlabelled outputs ("$(name_uv)_center_uv") get a label from their shader expression. */
+function labelFromExpression(raw: RawShaderPort): string | undefined {
+  const expression = (raw as Record<string, unknown>)[raw.type ?? ""];
+  if (typeof expression !== "string") return undefined;
+  const match = /^\$\(name(?:_uv)?\)_([a-z][a-z0-9_]*)$/i.exec(expression.trim());
+  if (!match) return undefined;
+  return match[1]!
+    .split("_")
+    .filter(Boolean)
+    .map((word) => (word === "uv" ? "UV" : word[0]!.toUpperCase() + word.slice(1)))
+    .join(" ");
+}
+
 function toPort(raw: RawShaderPort, index: number): PortDescriptor {
-  const label = raw.label || raw.shortdesc || raw.name || `Port ${index}`;
+  // Port names must stay stable across releases, so the expression-derived label is display-only.
+  const namingLabel = raw.label || raw.shortdesc || raw.name || `Port ${index}`;
+  const label = raw.label || raw.shortdesc || raw.name || labelFromExpression(raw) || namingLabel;
   return {
-    name: raw.name ? slug(raw.name.replaceAll("#", "")) : slug(label) + `_${index}`,
+    name: raw.name ? slug(raw.name.replaceAll("#", "")) : slug(namingLabel) + `_${index}`,
     label,
     dataType: portTypes[raw.type ?? ""] ?? "unknown",
     required: false,
@@ -188,13 +234,31 @@ function graphParameters(raw: RawNode): ParameterDescriptor[] {
     .filter((parameter): parameter is ParameterDescriptor => parameter !== undefined);
 }
 
-export async function extractMmgCatalog(directory: string): Promise<NodeTypeDescriptor[]> {
+export type ExtractOptions = {
+  /** Version the node directory comes from. Defaults to "1.7". */
+  materialMakerVersion?: string;
+  /** Native ids present in the previous release; others get `materialMakerVersion` as their minimum. */
+  baselineNativeIds?: ReadonlySet<string>;
+  /** Earliest supported release, used for nodes found in the baseline. Defaults to "1.7". */
+  baselineVersion?: string;
+};
+
+export async function listMmgNativeIds(directory: string): Promise<Set<string>> {
+  return new Set((await walk(directory)).map((file) => basename(file, ".mmg")));
+}
+
+export async function extractMmgCatalog(
+  directory: string,
+  options: ExtractOptions = {}
+): Promise<NodeTypeDescriptor[]> {
+  const sourceVersion = options.materialMakerVersion ?? "1.7";
+  const baselineVersion = options.baselineVersion ?? "1.7";
   const files = await walk(directory);
   const descriptors: NodeTypeDescriptor[] = [];
   for (const file of files.toSorted()) {
     let raw: RawNode;
     try {
-      raw = JSON.parse(await readFile(file, "utf8")) as RawNode;
+      raw = parseLenientJson(await readFile(file, "utf8")) as RawNode;
     } catch {
       continue;
     }
@@ -225,7 +289,13 @@ export async function extractMmgCatalog(directory: string): Promise<NodeTypeDesc
       outputs: graphOutputs,
       parameters,
       relativeCost: "unknown",
-      compatibility: { minMaterialMakerVersion: "1.7", aliases: [nativeId] },
+      compatibility: {
+        minMaterialMakerVersion:
+          options.baselineNativeIds && !options.baselineNativeIds.has(nativeId)
+            ? sourceVersion
+            : baselineVersion,
+        aliases: [nativeId]
+      },
       safety: "safe"
     });
   }
